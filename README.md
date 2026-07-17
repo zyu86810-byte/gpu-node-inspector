@@ -1,6 +1,6 @@
 # gpu-node-inspector
 
-> 轻量级 GPU / 节点状态巡检小助手 · Windows · WPS 协作 Webhook 推送
+> 轻量级 GPU / 节点状态巡检小助手 · Windows · 企业协作群 Webhook 推送
 
 [![Python](https://img.shields.io/badge/Python-3.8%2B-blue?logo=python)](https://www.python.org/)
 [![Platform](https://img.shields.io/badge/Platform-Windows-0078D6?logo=windows)](https://www.microsoft.com/windows)
@@ -14,9 +14,9 @@
 
 - 自动采集本机 **CPU、内存、磁盘、GPU、网络** 关键指标
 - 对超阈值指标自动触发 **告警标记**
-- 通过 **WPS 协作群机器人 Webhook** 将格式化报告推送到工作群，实现运维闭环
+- 通过 **企业协作群机器人 Webhook** 将格式化报告推送到工作群，实现运维闭环
 
-本项目由 AI（Cline）辅助开发，完整记录了需求拆解、Prompt 设计、错误排查的全过程，可作为 **AI 驱动开发实践** 的参考案例。
+本项目采用 AI 辅助开发，完整记录了需求拆解、Prompt 设计、错误排查的全过程，可作为 **AI 驱动开发实践** 的参考案例。
 
 ---
 
@@ -30,7 +30,7 @@
 | 🎮 GPU 监控 | NVIDIA：温度/利用率/显存/功耗；Intel/AMD：型号/显存/驱动版本 |
 | 🌐 网络检测 | 多目标 Ping 连通性 + 延迟（ms） |
 | 🚨 智能告警 | 超阈值自动标红，汇总告警详情 |
-| 📨 Webhook 推送 | Markdown 格式消息推送到 WPS 协作群 |
+| 📨 Webhook 推送 | Markdown 格式消息推送到企业协作群 |
 | 🔄 循环巡检 | 支持定时循环模式（`--loop N` 秒） |
 
 ---
@@ -57,11 +57,11 @@ pip install psutil requests
 
 ## ⚙️ 配置
 
-编辑 `config.py`，填入你的 WPS 协作群机器人 Webhook 地址：
+编辑 `config.py`，填入你的企业协作群机器人 Webhook 地址：
 
 ```python
-# WPS 协作群机器人 Webhook URL
-WPS_WEBHOOK_URL = "https://xz.wps.cn/api/v1/webhook/send?key=YOUR_KEY_HERE"
+# 协作群机器人 Webhook URL
+WEBHOOK_URL = "https://your-webhook-endpoint/send?key=YOUR_KEY_HERE"
 
 # 节点名称（显示在推送消息中）
 NODE_NAME = "我的工作站"
@@ -84,9 +84,9 @@ PING_TARGETS = [
 ONLY_ALERT = False
 ```
 
-**如何获取 WPS 协作 Webhook URL：**
-1. 打开 WPS 协作群聊
-2. 右上角 **群设置** → **机器人** → **添加机器人**
+**如何获取协作群 Webhook URL：**
+1. 打开企业协作群聊
+2. 进入 **群设置** → **机器人** → **添加机器人**
 3. 选择 **自定义机器人**，复制生成的 Webhook URL
 
 ---
@@ -95,9 +95,9 @@ ONLY_ALERT = False
 
 ```bash
 # 进入项目目录
-cd gpu_inspector
+cd gpu-node-inspector
 
-# 单次巡检 + 推送到 WPS 群（默认模式）
+# 单次巡检 + 推送到协作群（默认模式）
 python main.py
 
 # 仅本地打印，不推送（调试/测试用）
@@ -130,8 +130,8 @@ gpu-node-inspector/
 
 ```
 🖥️ 节点巡检报告 | 本地工作站
-主机名：KC-DESKTOP    时间：2026-07-17 16:39:01
-系统：Windows 10      状态：🔴 有告警
+主机名：DESKTOP-XXX    时间：2026-07-17 16:39:01
+系统：Windows 10       状态：🔴 有告警
 
 ✅ CPU
 - 使用率：17.1%  核心数：8  频率：1201.0 MHz
@@ -160,8 +160,7 @@ gpu-node-inspector/
 ## 🔧 常见问题
 
 **Q：推送失败，提示 HTTP 400 错误**
-> 检查 `config.py` 中的 Webhook URL 是否正确，注意 WPS 协作 Webhook 格式为：
-> `https://xz.wps.cn/api/v1/webhook/send?key=YOUR_KEY`
+> 检查 `config.py` 中的 Webhook URL 是否正确，确认机器人已在群中激活。
 
 **Q：GPU 信息只显示型号和显存，没有温度和利用率**
 > 当前机器使用 Intel/AMD GPU，温度和利用率需要 NVIDIA GPU + nvidia-smi 支持，属于正常现象。
@@ -169,7 +168,7 @@ gpu-node-inspector/
 **Q：如何设置开机自动巡检？**
 > 使用 Windows 任务计划程序：
 > - 触发器：系统启动时
-> - 操作：`python C:\path\to\gpu_inspector\main.py --loop 300`
+> - 操作：`python C:\path\to\gpu-node-inspector\main.py --loop 300`
 
 **Q：如何只在有告警时才推送？**
 > 在 `config.py` 中设置 `ONLY_ALERT = True`
@@ -195,17 +194,30 @@ gpu-node-inspector/
     └────────────────────────────────┘
            │                  │
     ┌──────▼──────┐    ┌──────▼──────────┐
-    │  psutil     │    │  WPS 协作 Webhook│
-    │  nvidia-smi │    │  群机器人推送    │
+    │  psutil     │    │  企业协作群      │
+    │  nvidia-smi │    │  Webhook 推送   │
     │  WMI / ping │    └─────────────────┘
     └─────────────┘
 ```
 
 ---
 
+## 🔧 技术选型说明
+
+| 组件 | 用途 | 选择理由 |
+|------|------|---------|
+| `psutil` | 采集 CPU/内存/磁盘 | 跨平台、无需管理员权限、API 简洁 |
+| `subprocess` + `nvidia-smi` | 采集 NVIDIA GPU 数据 | 官方工具，数据权威，温度/利用率/功耗一次获取 |
+| `subprocess` + `WMI` | 采集 Intel/AMD GPU 数据 | Windows 内置接口，无需额外安装 |
+| `subprocess` + `ping` | 网络连通性检测 | 系统内置命令，零依赖，支持延迟采集 |
+| `requests` | HTTP 推送 Webhook | 接口简洁，异常类型清晰，错误提示友好 |
+| `argparse` | 命令行参数解析 | Python 标准库，无需额外安装 |
+
+---
+
 ## 📝 AI 驱动开发说明
 
-本项目完全由 **AI（Cline）辅助开发**，详细的交互过程、踩坑记录和 Prompt 优化经验见 [`AI交互复盘总结.md`](./AI交互复盘总结.md)。
+本项目采用 AI 辅助开发，详细的交互过程、踩坑记录和 Prompt 优化经验见 [`AI交互复盘总结.md`](./AI交互复盘总结.md)。
 
 核心经验：
 - **Prompt 要有约束**：明确平台、系统、技术栈，避免 AI 给"万能方案"

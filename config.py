@@ -1,13 +1,11 @@
 # ============================================================
 #  GPU / 节点状态巡检小助手 - 配置文件
-#  请在此处填写你的 WPS 协作群机器人 Webhook 地址
+#  请在此处填写你的协作群机器人 Webhook 地址
 # ============================================================
 
-# WPS 协作群机器人 Webhook URL
-# 获取方式：在 WPS 协作群 → 群设置 → 机器人 → 添加机器人 → 复制 Webhook 地址
-WPS_WEBHOOK_URL = "https://xz.wps.cn/api/v1/webhook/send?key=fbde6fae84633bf7d083aa95a6f5d8cd"
-# 示例（WPS/金山文档 Webhook 格式）：
-# WPS_WEBHOOK_URL = "https://open.feishu.cn/open-apis/bot/v2/hook/xxxxxxxx"
+# 协作群机器人 Webhook URL
+# 获取方式：在协作群 → 群设置 → 机器人 → 添加机器人 → 复制 Webhook 地址
+WEBHOOK_URL = "https://your-webhook-endpoint/send?key=YOUR_KEY_HERE"
 
 # 巡检节点名称（自定义，用于消息标识）
 NODE_NAME = "本地工作站"

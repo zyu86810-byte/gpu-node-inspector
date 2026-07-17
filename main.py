@@ -13,7 +13,7 @@ import argparse
 
 import config
 from collector import collect_all
-from notifier import check_alerts, send_to_wps, print_report
+from notifier import check_alerts, send_webhook, print_report
 
 
 def run_once(local_only: bool = False):
@@ -29,14 +29,14 @@ def run_once(local_only: bool = False):
     # 3. 本地打印
     print_report(report, alerts, config.NODE_NAME)
 
-    # 4. 推送到 WPS 协作群
+    # 4. 推送到协作群
     if local_only:
         print("[!] --local 模式：跳过 Webhook 推送。")
     else:
         if config.ONLY_ALERT and not alerts:
             print("[*] 当前无告警，ONLY_ALERT=True，跳过推送。")
         else:
-            send_to_wps(config.WPS_WEBHOOK_URL, report, alerts, config.NODE_NAME)
+            send_webhook(config.WEBHOOK_URL, report, alerts, config.NODE_NAME)
 
     print("[巡检完成]\n")
     return alerts
@@ -48,7 +48,7 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 示例：
-  python main.py                  # 执行一次巡检并推送到 WPS 协作群
+  python main.py                  # 执行一次巡检并推送到协作群
   python main.py --local          # 仅本地打印，不推送
   python main.py --loop 60        # 每 60 秒循环巡检一次
   python main.py --loop 300 --local  # 每 5 分钟本地打印一次
@@ -74,8 +74,8 @@ def main():
     if args.local:
         print("  推送：已禁用（--local 模式）")
     else:
-        url_preview = config.WPS_WEBHOOK_URL[:40] + "..." if len(config.WPS_WEBHOOK_URL) > 40 else config.WPS_WEBHOOK_URL
-        print(f"  推送：WPS 协作 Webhook ({url_preview})")
+        url_preview = config.WEBHOOK_URL[:40] + "..." if len(config.WEBHOOK_URL) > 40 else config.WEBHOOK_URL
+        print(f"  推送：协作群 Webhook ({url_preview})")
     print("=" * 60)
 
     if args.loop > 0:

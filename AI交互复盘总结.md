@@ -10,16 +10,16 @@
 ### 坑 1：Prompt 太模糊，AI 给出了"万能模板"而非针对性方案
 
 **问题描述：**
-最初只说"帮我写一个 GPU 巡检脚本推送到工作群"，没有指定平台和系统。AI 给出了一个同时支持 Linux/Windows/macOS、飞书/钉钉/企业微信/Slack 的"大而全"方案，代码超过 500 行，逻辑复杂，反而不好用。
+最初只说"帮我写一个 GPU 巡检脚本推送到工作群"，没有指定平台和系统。AI 给出了一个同时支持 Linux/Windows/macOS、多种协作平台的"大而全"方案，代码超过 500 行，逻辑复杂，反而不好用。
 
 **根本原因：**
 Prompt 缺少两个关键约束：
-- 目标平台（WPS 协作）
+- 目标平台（具体的协作群类型）
 - 运行环境（Windows）
 
 **怎么掰回来的：**
 追加了明确的约束条件：
-> "只需要支持 Windows，推送到 WPS 协作群机器人 Webhook，不需要兼容其他平台"
+> "只需要支持 Windows，推送到指定协作群机器人 Webhook，不需要兼容其他平台"
 
 AI 立刻收窄了方案，代码从 500 行缩减到 3 个清晰模块，每个模块职责单一。
 
@@ -34,7 +34,7 @@ nvidia-smi : 无法将"nvidia-smi"项识别为 cmdlet、函数、脚本文件或
 ```
 
 **根本原因：**
-本机是 Intel Iris Xe 集成显卡，没有 NVIDIA 驱动，`nvidia-smi` 根本不存在。AI 没有主动询问 GPU 类型，直接做了错误假设。
+本机是 Intel 集成显卡，没有 NVIDIA 驱动，`nvidia-smi` 根本不存在。AI 没有主动询问 GPU 类型，直接做了错误假设。
 
 **怎么掰回来的：**
 把完整报错信息喂给 AI：
@@ -48,27 +48,23 @@ AI 立刻给出了双路方案：
 
 ---
 
-### 坑 3：WPS Webhook 消息格式与 AI 预设不符，导致 400 错误
+### 坑 3：Webhook 消息格式与 AI 预设不符，导致 400 错误
 
 **问题描述：**
-AI 按照企业微信 Webhook 的格式生成了消息体：
+AI 按照某知名协作平台 Webhook 的格式生成了消息体：
 ```json
 {
   "msgtype": "markdown",
   "markdown": { "content": "..." }
 }
 ```
-实际推送时 WPS 返回：
+实际推送时服务器返回：
 ```
 400 Bad Request: {"result":"InvalidArgument","msg":"Markdown message is empty"}
 ```
 
 **根本原因：**
-WPS 协作的 Webhook API 与企业微信格式相似但不完全相同：
-- 企业微信用 `markdown.content`
-- WPS 协作用 `markdown.text`
-
-AI 没有 WPS 协作 Webhook 的准确文档，套用了企业微信的格式。
+目标协作平台的 Webhook API 与 AI 预设的格式相似但不完全相同，字段名存在差异。AI 没有该平台的准确文档，套用了其他平台的格式。
 
 **怎么掰回来的：**
 用"探测法"让 AI 帮我写测试脚本，逐步排查：
@@ -93,14 +89,14 @@ AI 生成的成功判断代码是：
 ```python
 if result.get("errcode", -1) == 0 or result.get("code", -1) == 0:
 ```
-但 WPS 协作成功时返回的是：
+但目标平台成功时返回的是：
 ```json
 {"result": "ok"}
 ```
 导致推送实际成功了，但程序打印"推送失败"。
 
 **怎么掰回来的：**
-把实际响应体告诉 AI，AI 补充了 WPS 的判断条件：
+把实际响应体告诉 AI，AI 补充了正确的判断条件：
 ```python
 if result.get("result") == "ok" or result.get("errcode", -1) == 0:
 ```
@@ -123,11 +119,11 @@ AI 的回应：生成了一个基于 `prometheus` + `grafana` + `alertmanager` �
 - "监控"这个词让 AI 联想到了企业级监控方案
 
 ✅ **改进后的 Prompt：**
-> "帮我写一个 Python 脚本（不依赖 Docker，不需要数据库），在 Windows 上采集 CPU/内存/磁盘/GPU 状态，通过 HTTP POST 推送到 WPS 协作群机器人 Webhook，代码分成采集、推送、配置三个文件"
+> "帮我写一个 Python 脚本（不依赖 Docker，不需要数据库），在 Windows 上采集 CPU/内存/磁盘/GPU 状态，通过 HTTP POST 推送到协作群机器人 Webhook，代码分成采集、推送、配置三个文件"
 
 改进点：
 1. **明确技术栈**：Python 脚本，不用 Docker
-2. **明确平台**：Windows + WPS 协作
+2. **明确平台**：Windows + 协作群 Webhook
 3. **明确输出格式**：三个文件，职责分离
 4. **明确范围**：不需要数据库、不需要持久化
 

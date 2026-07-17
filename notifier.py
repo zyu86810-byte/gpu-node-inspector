@@ -1,16 +1,16 @@
 # ============================================================
 #  GPU / 节点状态巡检小助手 - Webhook 推送模块
-#  支持：WPS 协作（金山文档）群机器人 Webhook
+#  支持：企业协作群机器人 Webhook（Markdown 格式）
 # ============================================================
 
 import requests
 import json
 
 
-def _build_wps_message(report: dict, alerts: list, node_name: str) -> dict:
+def _build_message(report: dict, alerts: list, node_name: str) -> dict:
     """
-    构建 WPS 协作群机器人消息体（Markdown 格式）
-    WPS 协作机器人支持 text / markdown 两种消息类型
+    构建协作群机器人消息体（Markdown 格式）
+    支持 text / markdown 两种消息类型
     """
     sys_info = report["system"]
     cpu = report["cpu"]
@@ -166,19 +166,19 @@ def check_alerts(report: dict, config) -> list:
     return alerts
 
 
-def send_to_wps(webhook_url: str, report: dict, alerts: list, node_name: str) -> bool:
+def send_webhook(webhook_url: str, report: dict, alerts: list, node_name: str) -> bool:
     """
-    发送巡检报告到 WPS 协作群机器人 Webhook
+    发送巡检报告到协作群机器人 Webhook
     返回 True 表示发送成功，False 表示失败
     """
     if not webhook_url or "YOUR_KEY_HERE" in webhook_url:
         print("[!] 警告：Webhook URL 未配置，跳过推送。请在 config.py 中填写真实的 Webhook 地址。")
         return False
 
-    payload = _build_wps_message(report, alerts, node_name)
+    payload = _build_message(report, alerts, node_name)
 
     try:
-        print(f"[*] 正在推送报告到 WPS 协作群...")
+        print("[*] 正在推送报告到协作群...")
         resp = requests.post(
             webhook_url,
             headers={"Content-Type": "application/json"},
@@ -188,8 +188,10 @@ def send_to_wps(webhook_url: str, report: dict, alerts: list, node_name: str) ->
         resp.raise_for_status()
         result = resp.json()
 
-        # WPS 协作 Webhook 成功时返回 {"result":"ok"}
-        if result.get("result") == "ok" or result.get("errcode", -1) == 0 or result.get("code", -1) == 0:
+        # 兼容多种协作平台的成功响应格式
+        if (result.get("result") == "ok"
+                or result.get("errcode", -1) == 0
+                or result.get("code", -1) == 0):
             print(f"[✓] 推送成功！响应：{result}")
             return True
         else:
