@@ -31,3 +31,26 @@ GPU 节点是云计算公司最贵的资源，一张 A100 动辄几十万。如�
 - **中小团队轻运维**：无预算搭 Prometheus/Grafana，5 分钟配好直接推群，用最小成本实现节点可观测
 - **GPU 训练任务监控**：大模型训练期间持续巡检，温度过高/显存溢出/网络中断第一时间告警，避免训练任务无声崩溃
 - **多节点集群巡检**：每台节点配置不同 `NODE_NAME`，所有状态推送到同一协作群，形成集群健康看板
+
+---
+
+## 三、最终实现用了什么组件，为什么选它
+
+| 组件 | 用途 | 为什么选它 |
+|------|------|---------|
+| `psutil` | 采集 CPU / 内存 / 磁盘 | 跨平台、无需管理员权限，一行代码拿到使用率，Windows/Linux 通用 |
+| `subprocess` + `nvidia-smi` | 采集 NVIDIA GPU 数据 | NVIDIA 官方工具，温度/利用率/显存/功耗一次性获取，数据最权威 |
+| `subprocess` + `WMI` | 采集 Intel/AMD GPU 数据 | Windows 内置接口，无需额外安装，nvidia-smi 不可用时自动回退 |
+| `subprocess` + `ping` | 网络连通性检测 | 系统内置命令，零依赖，能同时获取连通性和延迟 |
+| `requests` | HTTP 推送 Webhook | 接口简洁，异常类型清晰（`ConnectionError` / `Timeout` / `HTTPError`），5 行代码完成推送 |
+| `argparse` | 命令行参数解析 | Python 标准库，支持 `--local` / `--loop` 参数，无需额外安装 |
+
+**核心设计：双路 GPU 采集**
+
+```
+有 NVIDIA GPU → nvidia-smi（完整数据：温度/利用率/显存/功耗）
+      ↓ 失败
+无 NVIDIA GPU → WMI（基础数据：型号/显存/驱动）
+```
+
+这个设计让脚本在任何 Windows 机器上都能运行，不会因为没有 NVIDIA GPU 就崩溃，兼容性更强。
